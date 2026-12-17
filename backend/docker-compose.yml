@@ -1,0 +1,44 @@
+# One compose file for both production and local development.
+#
+#   Production (Neon + Upstash, set in .env):   docker compose up -d --build
+#       -> starts only the backend container.
+#
+#   Local dev (Postgres + Redis in Docker):     docker compose up -d postgres redis
+#       -> starts only the database and cache; run the API with `pnpm dev`.
+#
+#   Everything in Docker locally:               docker compose --profile local up -d --build
+#       -> in .env use the hostnames postgres / redis instead of localhost.
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - '3000:3000'
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  # Local PostgreSQL. Only starts when requested by name or with --profile local.
+  postgres:
+    image: postgres:16-alpine
+    profiles: ['local']
+    environment:
+      POSTGRES_USER: educast
+      POSTGRES_PASSWORD: educast
+      POSTGRES_DB: educast
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # Local Redis (cache). Only starts when requested by name or with --profile local.
+  redis:
+    image: redis:7-alpine
+    profiles: ['local']
+    ports:
+      - '6379:6379'
+
+volumes:
+  pgdata:
